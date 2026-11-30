@@ -89,6 +89,9 @@
 - [x] Make the shared logo and Home navigation link return to the landing page.
 - [x] Remove the default underline from the shared header logo link.
 - [x] Improve mobile navigation accessibility and prevent missing page-specific controls from breaking shared JavaScript.
+- [x] Make `/shop` the canonical standalone catalogue and redirect the legacy `/products` URL to it.
+- [x] Add server-side product-name search, skin-type filtering, sorting by name and price, result counts, and a clear-filters action to the shop.
+- [ ] Verify the standalone shop search, filters, sorting, and navigation locally at desktop, tablet, and mobile widths.
 - [x] Give the shop a dedicated catalogue introduction rather than repeating the landing-page hero.
 - [x] Add a five-slide editorial skincare hero carousel with automatic seven-second transitions, underscore indicators, and reduced-motion support.
 - [x] Ensure all hero slides preload so hidden slides are ready when the carousel advances.
