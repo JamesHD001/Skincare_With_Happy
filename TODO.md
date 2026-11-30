@@ -114,3 +114,8 @@ Email verification and customer password recovery remain incomplete. Do not trea
 - [x] Use an in-memory product-image storage double in the admin product-creation test so it exercises the required image-upload flow.
 - [x] Apply consistent inclusive skin-type filtering to `/shop` and `/products`, including products suitable for all skin types.
 - [x] Update catalogue tests to verify shared all-skin-type products appear in filtered results.
+
+## Maintenance and warning cleanup
+- [x] Replace deprecated `datetime.utcnow()` model defaults with an explicit UTC clock compatible with the existing timestamp-without-time-zone columns.
+- [x] Replace legacy `Query.get_or_404()` calls with Flask-SQLAlchemy's session-backed `db.get_or_404()`.
+- [ ] Rerun the complete test suite and confirm deprecation warnings are cleared.
