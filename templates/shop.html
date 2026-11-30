@@ -31,13 +31,35 @@
             <p class="catalog-eyebrow">Explore the collection</p>
             <h2>{% if skin_type %}{{ "All skin types" if skin_type == "all" else skin_type|title ~ " skin" }}{% else %}Shop all products{% endif %}</h2>
         </div>
-        {% include "partials/catalog_filter.html" %}
+        <form class="catalog-filter catalog-filter--full" method="get" action="{{ url_for('shop') }}">
+            <label for="catalog-search">Search products</label>
+            <input id="catalog-search" name="q" type="search" value="{{ search_term }}" placeholder="Search the collection" maxlength="100">
+            <label for="skin-type-filter">Filter by skin type</label>
+            <select id="skin-type-filter" name="type">
+                <option value="" {% if not skin_type %}selected{% endif %}>All skin types</option>
+                {% for value in skin_types %}
+                    {% if value != "all" %}
+                        <option value="{{ value }}" {% if skin_type == value %}selected{% endif %}>{{ value|title }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+            <label for="catalog-sort">Sort products</label>
+            <select id="catalog-sort" name="sort">
+                <option value="featured" {% if sort_by == "featured" %}selected{% endif %}>Featured</option>
+                <option value="name_asc" {% if sort_by == "name_asc" %}selected{% endif %}>Name: A to Z</option>
+                <option value="price_asc" {% if sort_by == "price_asc" %}selected{% endif %}>Price: low to high</option>
+                <option value="price_desc" {% if sort_by == "price_desc" %}selected{% endif %}>Price: high to low</option>
+            </select>
+            <button type="submit">Apply</button>
+            <a class="catalog-filter__reset" href="{{ url_for('shop') }}">Clear</a>
+        </form>
     </div>
+    <p class="catalog-results-count" aria-live="polite">{{ products|length }} product{% if products|length != 1 %}s{% endif %} found</p>
     <div class="catalog-grid">
         {% for product in products %}
             {% include "partials/product_card.html" %}
         {% else %}
-            <p class="catalog-empty">No products are available yet.</p>
+            <p class="catalog-empty">No products match those filters. Try a different search or clear your filters.</p>
         {% endfor %}
     </div>
 </section>
