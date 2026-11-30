@@ -39,6 +39,7 @@ try:
         ADMIN_USERNAME,
         APP_ENV,
         DATABASE_URL,
+        DEBUG,
         DIRECT_DATABASE_URL,
         FOOTER_CONTACT_EMAIL,
         FOOTER_CONTACT_PHONE,
@@ -1439,4 +1440,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=DEBUG)
