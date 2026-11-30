@@ -110,6 +110,22 @@ class ProductCatalogTests(unittest.TestCase):
                 self.assertIn(b"Add to cart", response.data)
                 self.assertIn(b"Newsletter subscriptions are not available yet.", response.data)
 
+        shop_search = self.client.get("/shop?q=serum")
+        self.assertEqual(shop_search.status_code, 200)
+        self.assertEqual(shop_search.data.count(b'class="catalog-card"'), 1)
+        self.assertIn(b"Niacinamide Balancing Serum", shop_search.data)
+
+        shop_sorted = self.client.get("/shop?sort=price_desc")
+        self.assertEqual(shop_sorted.status_code, 200)
+        self.assertLess(
+            shop_sorted.data.index(b"Vitamin C Glow Essence"),
+            shop_sorted.data.index(b"Gentle Cream Cleanser"),
+        )
+
+        legacy_catalog = self.client.get("/products?type=oily")
+        self.assertEqual(legacy_catalog.status_code, 301)
+        self.assertTrue(legacy_catalog.headers["Location"].endswith("/shop?type=oily"))
+
         filtered = self.client.get("/products?type=oily")
         self.assertEqual(filtered.status_code, 200)
         self.assertEqual(filtered.data.count(b'class="catalog-card"'), 2)
