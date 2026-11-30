@@ -241,6 +241,24 @@ python -m unittest discover -s tests -p test_legacy_migration.py
 
 These tests verify data preservation, customer schema, constraints, indexes, fixed-precision columns, and that an invalid legacy amount stops the checkout-hardening migration before it changes money columns or advances the revision. They do not replace a rehearsal on a restorable copy of each real database.
 
+## Unpaid order reservation expiry
+
+Orders awaiting manual payment verification have a maximum reservation window of **72 hours (3 days) from order creation**. After that window, the cleanup command changes the payment status to `expired`, changes fulfillment status to `payment_issue`, releases any inventory still reserved by that order, and records a `payment_expired` audit event. The order, payment reference, and receipt object are retained. Orders already approved or rejected are not eligible, and repeat runs do not release stock twice.
+
+Preview eligible orders without making changes:
+
+```powershell
+flask --app app.app expire-stale-orders --dry-run
+```
+
+Run the actual cleanup:
+
+```powershell
+flask --app app.app expire-stale-orders
+```
+
+Schedule the command to run at least hourly using a trusted scheduler/worker that has the same application environment variables and database access as the web application. The command is safe to rerun. Do not run it manually against production until the target database and deployment environment have been verified. A scheduler is not configured by this repository change; production scheduling remains a deployment task.
+
 ## Payments and security
 
 Manual payment review currently uses the server-side cart and catalog prices, bounded quantities, a database stock reservation transaction, a unique payment reference, and private receipt storage. Admin receipt downloads require an authenticated admin session. Rejected orders release only inventory reserved by this checkout flow.
