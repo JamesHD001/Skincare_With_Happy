@@ -644,10 +644,10 @@ def create_app():
             allowed_skin_types = {"all", "oily", "dry", "combination", "normal", "sensitive"}
             if skin_type not in allowed_skin_types:
                 abort(404)
-            if skin_type == "all":
-                query = query.filter(Product.skin_type == "all")
-            else:
-                query = query.filter(or_(Product.skin_type == skin_type, Product.skin_type == "all"))
+            if skin_type != "all":
+                query = query.filter(
+                    or_(Product.skin_type == skin_type, Product.skin_type == "all")
+                )
         return render_template(
             "shop.html",
             products=query.order_by(Product.id).all(),
@@ -768,7 +768,13 @@ def create_app():
         skin_type = request.args.get("type", "").strip().lower()
         query = Product.query
         if skin_type:
-            query = query.filter(Product.skin_type == skin_type)
+            allowed_skin_types = {"all", "oily", "dry", "combination", "normal", "sensitive"}
+            if skin_type not in allowed_skin_types:
+                abort(404)
+            if skin_type != "all":
+                query = query.filter(
+                    or_(Product.skin_type == skin_type, Product.skin_type == "all")
+                )
         return render_template(
             "products.html",
             products=query.order_by(Product.id).all(),
