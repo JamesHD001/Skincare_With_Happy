@@ -67,16 +67,17 @@ cd Skincare_With_Happy
 
 ### 3. Select the development branch
 
-The current database-foundation work is on:
-
-```text
-refactor/postgresql-payment-foundation
-```
-
-To switch to it:
+The PostgreSQL foundation and payment-hardening work has been merged into `main`. Start from the current baseline:
 
 ```bash
-git switch refactor/postgresql-payment-foundation
+git switch main
+git pull origin main
+```
+
+Create a feature branch before making new changes:
+
+```bash
+git switch -c feature/your-change
 ```
 
 ### 4. Create and activate a virtual environment
@@ -150,7 +151,7 @@ The current development entry point is:
 python app/app.py
 ```
 
-The application currently enables Flask debug mode in its development entry point. Do not use that setting for production deployment.
+Debug mode is controlled by `APP_ENV` and is disabled when `APP_ENV=production`. Keep `APP_ENV=production` in Vercel and never enable debug mode for a production deployment.
 
 ### 8. Production hosting and environment settings
 
@@ -196,7 +197,7 @@ Create a local scheduled backup using the Neon direct connection string:
 python scripts/backup_neon_db.py
 ```
 
-This exports the current PostgreSQL schema and data to a timestamped SQL file in the `backups/` folder. For a regular production routine, schedule this command via GitHub Actions, Cron, or your hosting provider's task scheduler, and keep a copy of the generated dumps in object storage or another offsite location.
+This exports the current PostgreSQL schema and data to a timestamped SQL file in the `backups/` folder. This script is a manual local export only. It does not schedule itself or upload the dump offsite. Before accepting live customer orders, configure an encrypted offsite backup destination, schedule backups, and rehearse restoring a dump into a separate disposable database. Never test a restore against the live database.
 
 ## Product catalog images
 
@@ -210,7 +211,7 @@ Apply the pending product-image migration to the intended database with the exis
 flask --app app.app db upgrade
 ```
 
-The migration has been exercised against disposable SQLite legacy schemas. It has not been run against the production Neon database as part of this work.
+The legacy migration path has been exercised against disposable SQLite schemas. A read-only audit on 2026-11-30 confirmed that the Neon project's default `main` branch records Alembic revision `20261114_product_images`, the latest revision present in repository `main`; this includes checkout hardening. The audit also confirmed `Numeric(14, 2)` money columns and found no negative prices, negative stock, negative order totals, or invalid order-item quantities/prices. This does not independently prove that Vercel uses this exact Neon project and branch. Do not apply schema changes until the deployment database target, recovery point, and migration rehearsal are verified.
 
 ## Database migration status
 
@@ -257,7 +258,7 @@ Run the actual cleanup:
 flask --app app.app expire-stale-orders
 ```
 
-Schedule the command to run at least hourly using a trusted scheduler/worker that has the same application environment variables and database access as the web application. The command is safe to rerun. Do not run it manually against production until the target database and deployment environment have been verified. A scheduler is not configured by this repository change; production scheduling remains a deployment task.
+Schedule the command to run at least hourly using a trusted scheduler/worker that has the same application environment variables and database access as the web application. The command is safe to rerun. Do not run it manually against production until the target database and deployment environment have been verified. The repository now includes `.github/workflows/expire-stale-orders.yml`, which runs the cleanup command hourly and supports manual dispatch. It uses the GitHub Actions secrets `DATABASE_URL` and `FLASK_SECRET_KEY`. The manual workflow run was confirmed successful on 2026-11-30; verify an automatic hourly run and confirm the secret targets the intended Neon branch before relying on scheduled cleanup.
 
 ## Payments and security
 
