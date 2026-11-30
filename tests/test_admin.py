@@ -1,3 +1,4 @@
+import io
 import os
 import unittest
 from unittest.mock import patch
@@ -10,7 +11,31 @@ os.environ["SECRET_KEY"] = "test-session-secret"
 
 from app.app import create_app, seed_products
 from app.models import AdminProfile, Order, OrderItem, PaymentAuditLog, Product, db
+from PIL import Image
 from werkzeug.security import check_password_hash
+
+
+class MemoryProductImageStorage:
+    def __init__(self):
+        self.files = {}
+
+    def save(self, data):
+        key = f"products/{len(self.files):032x}.webp"
+        self.files[key] = data
+        return key
+
+    def delete(self, key):
+        self.files.pop(key, None)
+
+    def public_url(self, key):
+        return f"https://images.example.test/{key}" if key in self.files else None
+
+
+def product_image_upload():
+    output = io.BytesIO()
+    Image.new("RGB", (40, 60), color=(210, 170, 140)).save(output, format="PNG")
+    output.seek(0)
+    return output
 
 
 class AdminConsoleTests(unittest.TestCase):
@@ -20,6 +45,7 @@ class AdminConsoleTests(unittest.TestCase):
         with self.app.app_context():
             db.create_all()
             seed_products()
+        self.app.extensions["product_image_storage"] = MemoryProductImageStorage()
         self.client = self.app.test_client()
         self.client.get("/admin/login")
 
@@ -77,7 +103,9 @@ class AdminConsoleTests(unittest.TestCase):
                 "price": "14500",
                 "stock": "3",
                 "description": "A gentle barrier-supporting cream.",
+                "image": (product_image_upload(), "calming-oat.png"),
             },
+            content_type="multipart/form-data",
         )
         self.assertEqual(response.status_code, 302)
 
