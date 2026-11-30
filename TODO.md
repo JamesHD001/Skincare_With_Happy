@@ -69,6 +69,7 @@
 - [ ] Apply migration `20261114_product_images` to intended deployment databases after verifying the target and backup.
 
 ## Second-round security and migration corrections
+- [x] Use the environment-derived `DEBUG` setting instead of hardcoding debug mode in the direct Flask development-server entry point.
 - [x] Require a unique, sufficiently long production `SECRET_KEY`; reject missing and known insecure values without logging the secret.
 - [x] Make online Alembic migrations use `DIRECT_DATABASE_URL`, with an intentional `DATABASE_URL` fallback, and normalize conventional PostgreSQL URLs to Psycopg 3.
 - [x] Normalize PostgreSQL test URLs, preserve connection options, and isolate the opt-in migration test in a disposable schema with targeted cleanup.
