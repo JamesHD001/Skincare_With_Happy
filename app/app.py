@@ -786,7 +786,7 @@ def create_app():
 
     @app.route("/product/<int:product_id>")
     def product_detail(product_id):
-        product = Product.query.get_or_404(product_id)
+        product = db.get_or_404(Product, product_id)
         return render_template("product_details.html", product=product, PAYSTACK_PUBLIC_KEY=PAYSTACK_PUBLIC_KEY)
 
     @app.route("/cart")
@@ -809,7 +809,7 @@ def create_app():
             return redirect(url_for("shop"))
         product_id = parsed[0]["product_id"]
         quantity = parsed[0]["quantity"]
-        product = Product.query.get_or_404(product_id)
+        product = db.get_or_404(Product, product_id)
         if product.stock < quantity:
             flash("The requested quantity is not currently in stock.", "error")
             return redirect(url_for("product_detail", product_id=product_id))
@@ -1079,7 +1079,7 @@ def create_app():
     @app.route("/admin/orders/<int:order_id>/receipt")
     @admin_required
     def admin_order_receipt(order_id):
-        order = Order.query.get_or_404(order_id)
+        order = db.get_or_404(Order, order_id)
         if not order.receipt_file:
             abort(404)
         storage = app.extensions.get("receipt_storage")
@@ -1286,7 +1286,7 @@ def create_app():
     @app.route("/admin/products/<int:product_id>/edit", methods=["POST"])
     @admin_required
     def admin_edit_product(product_id):
-        product = Product.query.get_or_404(product_id)
+        product = db.get_or_404(Product, product_id)
         storage = app.extensions.get("product_image_storage")
 
         if request.form.get("image_action", "save") == "remove":
