@@ -1,6 +1,7 @@
 import io
 import os
 import unittest
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -258,6 +259,65 @@ class CheckoutHardeningTests(unittest.TestCase):
             self.assertEqual(Order.query.count(), 0)
             self.assertEqual(db.session.get(Product, 1).stock, 25)
         self.assertEqual(self.storage.files, {})
+
+    def test_expire_stale_orders_releases_inventory_once_and_retains_receipt(self):
+        with self.client.session_transaction() as session:
+            session["cart"] = [{"product_id": 1, "quantity": 2}]
+        response = self.client.post("/checkout", data=self.checkout_data())
+        self.assertEqual(response.status_code, 302)
+
+        with self.app.app_context():
+            order = Order.query.one()
+            receipt_key = order.receipt_file
+            order.created_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=3, minutes=1)
+            db.session.commit()
+            self.assertEqual(db.session.get(Product, 1).stock, 23)
+
+        result = self.app.test_cli_runner().invoke(args=["expire-stale-orders"])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Expired 1 order(s)", result.output)
+
+        with self.app.app_context():
+            order = Order.query.one()
+            self.assertEqual(order.payment_status, "expired")
+            self.assertEqual(order.fulfillment_status, "payment_issue")
+            self.assertFalse(order.inventory_deducted)
+            self.assertEqual(order.receipt_file, receipt_key)
+            self.assertIn(receipt_key, self.storage.files)
+            self.assertEqual(db.session.get(Product, 1).stock, 25)
+            audit = PaymentAuditLog.query.filter_by(
+                order_id=order.id, event="payment_expired"
+            ).one()
+            self.assertEqual(audit.actor, "system")
+            self.assertIn("72 hours", audit.details)
+
+        second_run = self.app.test_cli_runner().invoke(args=["expire-stale-orders"])
+        self.assertEqual(second_run.exit_code, 0, second_run.output)
+        self.assertIn("Expired 0 order(s)", second_run.output)
+        with self.app.app_context():
+            self.assertEqual(db.session.get(Product, 1).stock, 25)
+            self.assertEqual(
+                PaymentAuditLog.query.filter_by(event="payment_expired").count(), 1
+            )
+
+    def test_expire_stale_orders_dry_run_does_not_change_order_or_stock(self):
+        with self.client.session_transaction() as session:
+            session["cart"] = [{"product_id": 1, "quantity": 1}]
+        response = self.client.post("/checkout", data=self.checkout_data())
+        self.assertEqual(response.status_code, 302)
+
+        result = self.app.test_cli_runner().invoke(
+            args=["expire-stale-orders", "--dry-run"]
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Dry run: 0 order(s) would expire", result.output)
+
+        with self.app.app_context():
+            order = Order.query.one()
+            self.assertEqual(order.payment_status, "awaiting_verification")
+            self.assertTrue(order.inventory_deducted)
+            self.assertEqual(db.session.get(Product, 1).stock, 24)
+            self.assertEqual(PaymentAuditLog.query.filter_by(event="payment_expired").count(), 0)
 
     def test_requests_do_not_create_schema_and_seed_command_is_idempotent(self):
         with self.app.app_context():
