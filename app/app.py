@@ -1248,7 +1248,7 @@ def create_app():
     @admin_required
     def admin_orders():
         payment_status = request.args.get("payment_status", "").strip()
-        allowed_statuses = {"awaiting_verification", "paid", "rejected", "pending"}
+        allowed_statuses = {"awaiting_verification", "paid", "rejected", "pending", "expired"}
         query = Order.query
         if payment_status:
             if payment_status not in allowed_statuses:
