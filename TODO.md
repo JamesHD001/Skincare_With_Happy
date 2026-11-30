@@ -31,7 +31,7 @@
 - [x] Add focused SQLite tests and an opt-in fresh PostgreSQL migration test.
 - [ ] Configure a private, public-access-blocked receipt bucket in each deployment environment.
 - [ ] Apply the checkout-hardening migration to each intended database after reviewing the preflight results.
-- [ ] Define a timeout policy for payment-verification orders that are never reviewed, so reserved stock is eventually released.
+- [x] Define a 72-hour maximum reservation window for orders awaiting manual payment verification; expire the payment status without deleting the order or receipt.
 - [ ] Revisit OPay merchant API integration after merchant onboarding.
 
 ## Admin console
@@ -119,3 +119,13 @@ Email verification and customer password recovery remain incomplete. Do not trea
 - [x] Replace deprecated `datetime.utcnow()` model defaults with an explicit UTC clock compatible with the existing timestamp-without-time-zone columns.
 - [x] Replace legacy `Query.get_or_404()` calls with Flask-SQLAlchemy's session-backed `db.get_or_404()`.
 - [x] Rerun the complete test suite and confirm deprecation warnings are cleared: 52 passed, 1 skipped, 0 failed; no warnings reported.
+
+
+## 72-hour payment reservation expiry
+- [x] Add an idempotent `expire-stale-orders` CLI command with a non-mutating `--dry-run` preview.
+- [x] Expire only orders still awaiting verification after 72 hours; retain order and receipt records.
+- [x] Restore reserved inventory once and write a system payment-audit event.
+- [x] Include expired orders in the admin payment-status filter.
+- [x] Document the cleanup command and scheduler requirements.
+- [ ] Run checkout and full test suites after pulling the implementation.
+- [ ] Configure a trusted production scheduler/worker to run the cleanup at least hourly after verifying its database target and environment.
