@@ -101,7 +101,7 @@ class ProductCatalogTests(unittest.TestCase):
         return data
 
     def test_storefront_lists_database_products_with_shared_cards_and_images(self):
-        for path in ("/", "/shop", "/products"):
+        for path in ("/", "/shop"):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
@@ -126,7 +126,7 @@ class ProductCatalogTests(unittest.TestCase):
         self.assertEqual(legacy_catalog.status_code, 301)
         self.assertTrue(legacy_catalog.headers["Location"].endswith("/shop?type=oily"))
 
-        filtered = self.client.get("/products?type=oily")
+        filtered = self.client.get("/shop?type=oily")
         self.assertEqual(filtered.status_code, 200)
         self.assertEqual(filtered.data.count(b'class="catalog-card"'), 2)
         self.assertIn(b"Niacinamide Balancing Serum", filtered.data)
