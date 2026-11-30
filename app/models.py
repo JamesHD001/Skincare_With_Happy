@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
+
+
+def utcnow_naive():
+    """Return the current UTC time as naive, matching existing timestamp columns."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 from flask_sqlalchemy import SQLAlchemy
 
@@ -19,7 +24,7 @@ class Product(db.Model):
     description = db.Column(db.Text, nullable=True)
     stock = db.Column(db.Integer, nullable=False, default=0)
     image_key = db.Column(db.String(255), nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive)
 
     def __repr__(self) -> str:
         return f"<Product {self.name}>"
@@ -33,8 +38,8 @@ class Customer(db.Model):
     email = db.Column(db.String(254), nullable=False, unique=True)
     phone_number = db.Column(db.String(40), nullable=True)
     password_hash = db.Column(db.String(255), nullable=False)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive, onupdate=utcnow_naive)
 
     orders = db.relationship("Order", back_populates="customer")
 
@@ -57,8 +62,8 @@ class Order(db.Model):
     fulfillment_status = db.Column(db.String(40), nullable=False, default="pending")
     payment_reference = db.Column(db.String(120), unique=True, nullable=True)
     receipt_file = db.Column(db.String(255), nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive, onupdate=utcnow_naive)
 
     items = db.relationship("OrderItem", backref="order", cascade="all, delete-orphan")
     customer = db.relationship("Customer", back_populates="orders")
@@ -75,7 +80,7 @@ class OrderItem(db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
     quantity = db.Column(db.Integer, nullable=False, default=1)
     unit_price = db.Column(db.Numeric(14, 2), nullable=False)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive)
 
     product = db.relationship("Product")
 
@@ -91,7 +96,7 @@ class PaymentAuditLog(db.Model):
     event = db.Column(db.String(80), nullable=False)
     details = db.Column(db.Text, nullable=True)
     actor = db.Column(db.String(100), nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive)
 
     order = db.relationship("Order")
 
@@ -109,8 +114,8 @@ class AdminProfile(db.Model):
     phone = db.Column(db.String(40), nullable=True)
     bio = db.Column(db.String(500), nullable=True)
     password_hash = db.Column(db.String(255), nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive, onupdate=utcnow_naive)
 
     def __repr__(self) -> str:
         return f"<AdminProfile {self.username}>"
