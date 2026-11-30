@@ -150,5 +150,6 @@ Email verification and customer password recovery remain incomplete. Do not trea
 - [ ] Create and verify a separate recovery point or backup before any production schema/data operation; current Neon project shows only the default branch and six-hour history retention.
 - [ ] Rehearse migrations on a restorable copy of this Neon database and run the opt-in PostgreSQL migration test against a disposable database.
 - [ ] Confirm the Vercel production database URL is this Neon project and branch; the secret value is not visible for independent verification.
+- [ ] Verify the correct Vercel account/team and link or locate the `JamesHD001/Skincare_With_Happy` project; the currently connected Vercel team does not list this repository.
 - [ ] Configure a direct Neon connection URL for future Alembic migrations; the application may continue using the pooled URL for normal traffic.
 - [ ] Schedule encrypted offsite backups and test a restore before accepting live customer orders.
