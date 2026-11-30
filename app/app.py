@@ -5,7 +5,7 @@ import hmac
 import json
 import re
 import secrets
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 from io import BytesIO
@@ -630,6 +630,73 @@ def create_app():
             app.logger.exception("Product seeding failed.")
             raise
         click.echo(f"Seeded {added} product(s).")
+
+    @app.cli.command("expire-stale-orders")
+    @click.option(
+        "--dry-run",
+        is_flag=True,
+        help="Report eligible orders without changing orders or inventory.",
+    )
+    def expire_stale_orders_command(dry_run):
+        cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=3)
+        try:
+            orders = (
+                Order.query.filter(
+                    Order.payment_status == "awaiting_verification",
+                    Order.created_at <= cutoff,
+                )
+                .order_by(Order.created_at.asc(), Order.id.asc())
+                .with_for_update()
+                .all()
+            )
+            if dry_run:
+                click.echo(
+                    f"Dry run: {len(orders)} order(s) would expire "
+                    "because payment verification exceeded 72 hours."
+                )
+                return
+
+            for order in orders:
+                if order.inventory_deducted:
+                    for item in order.items:
+                        result = db.session.execute(
+                            update(Product)
+                            .where(Product.id == item.product_id)
+                            .values(stock=Product.stock + item.quantity)
+                        )
+                        if result.rowcount != 1:
+                            raise RuntimeError(
+                                f"Could not restore stock for product {item.product_id} "
+                                f"on order #{order.id}."
+                            )
+                    order.inventory_deducted = False
+
+                order.payment_status = "expired"
+                order.fulfillment_status = "payment_issue"
+                db.session.add(
+                    PaymentAuditLog(
+                        order_id=order.id,
+                        event="payment_expired",
+                        details=(
+                            "Payment verification window expired after 72 hours. "
+                            "Reserved inventory was released."
+                            if order.items
+                            else "Payment verification window expired after 72 hours."
+                        ),
+                        actor="system",
+                    )
+                )
+
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception("Stale order expiration failed.")
+            raise
+
+        click.echo(
+            f"Expired {len(orders)} order(s) older than 72 hours; "
+            "order records and receipt references were retained."
+        )
 
     @app.route("/")
     def index():
