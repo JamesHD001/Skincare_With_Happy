@@ -107,3 +107,7 @@
 - [ ] Build a real treatment/service management workflow only if the business confirms the treatments it offers.
 
 Email verification and customer password recovery remain incomplete. Do not treat the second-round corrections or SQLite migration tests as evidence of production readiness.
+
+- [x] Use an in-memory product-image storage double in the admin product-creation test so it exercises the required image-upload flow.
+- [x] Apply consistent inclusive skin-type filtering to `/shop` and `/products`, including products suitable for all skin types.
+- [x] Update catalogue tests to verify shared all-skin-type products appear in filtered results.
