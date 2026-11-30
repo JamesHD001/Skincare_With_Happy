@@ -3,58 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{% block meta_description %}Thoughtful skincare essentials and practical guidance to help you build a routine that feels right for your skin.{% endblock %}">
+    <meta name="theme-color" content="#1E3A8A">
     <title>{% block title %}Skincare With Happy{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     {% block styles %}{% endblock %}
-
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/catalog.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/content-pages.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css') }}">
 </head>
 <body>
 
 <header>
-    <div class="logo">
-        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Skincare With Happy Logo">
+    <a class="logo" href="{{ url_for('index') }}" aria-label="Skincare With Happy home">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="">
         <span>SkincareWithHappy</span>
-    </div>
+    </a>
 
-    <button class="hamburger" id="hamburger">
-        ☰
-    </button>
-
-    <nav id="navMenu">
-        <a href="{{ url_for('shop') }}">Shop</a>
-        <a href="{{ url_for('learn') }}">Learn</a>
-        <a href="{{ url_for('about') }}">About</a>
-        <a href="{{ url_for('contact') }}">Contact</a>
-        <a href="{{ url_for('cart') }}" class="nav-btn mobile-only">Account</a>
+    <nav id="navMenu" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Home</a>
+        <a href="{{ url_for('shop') }}" {% if request.endpoint in ['shop', 'products', 'product_detail'] %}aria-current="page"{% endif %}>Shop</a>
+        <a href="{{ url_for('learn') }}" {% if request.endpoint == 'learn' %}aria-current="page"{% endif %}>Learn</a>
+        <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}aria-current="page"{% endif %}>About</a>
+        <a href="{{ url_for('contact') }}" {% if request.endpoint == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+        <a href="{{ url_for('account') }}" class="nav-btn nav-account">Account</a>
     </nav>
 
-    <a href="/account" class="nav-btn desktop-only">Account</a>
-    
+    <div class="header-actions">
+        <a href="{{ url_for('cart') }}" class="cart-nav" aria-label="Open cart, {{ cart_count }} items">
+            <span aria-hidden="true">🛒</span><span>Cart</span><span class="cart-nav__count" data-cart-count>{{ cart_count }}</span>
+        </a>
+    </div>
+
+    <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation" aria-controls="navMenu" aria-expanded="false">
+        <span aria-hidden="true">☰</span>
+    </button>
 </header>
 
 <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="site-flash-stack" aria-live="polite">
+                {% for category, message in messages %}
+                    <div class="site-flash site-flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
     {% block content %}{% endblock %}
 </main>
 
-<footer>
-    <div class="footer-logo">
-        <img src="/static/img/logo.png" alt="Skincare With Happy Logo">
-        <span>SkincareWithHappy</span>
-        <small>Gentle care. Calm, Clear & Visible glow. Confident skin!</small>
-    </div>
-
-    <div>
-        <a href="/shop">Shop</a>
-        <a href="/learn">Learn</a>
-        <a href="/about">About</a>
-    </div>
-
-    <div>
-        <p>Subscribe for skincare education</p>
-    </div>
-</footer>
-<script src="{{ url_for('static', filename='js/main.js') }}"></script>
-
+{% include "partials/footer.html" %}
+<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </body>
 </html>
