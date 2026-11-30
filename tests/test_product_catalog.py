@@ -112,14 +112,16 @@ class ProductCatalogTests(unittest.TestCase):
 
         filtered = self.client.get("/products?type=oily")
         self.assertEqual(filtered.status_code, 200)
-        self.assertEqual(filtered.data.count(b'class="catalog-card"'), 1)
+        self.assertEqual(filtered.data.count(b'class="catalog-card"'), 2)
         self.assertIn(b"Niacinamide Balancing Serum", filtered.data)
+        self.assertIn(b"Vitamin C Glow Essence", filtered.data)
         self.assertNotIn(b"Gentle Cream Cleanser", filtered.data)
 
         shop_filtered = self.client.get("/shop?type=oily")
         self.assertEqual(shop_filtered.status_code, 200)
-        self.assertEqual(shop_filtered.data.count(b'class="catalog-card"'), 1)
+        self.assertEqual(shop_filtered.data.count(b'class="catalog-card"'), 2)
         self.assertIn(b"Niacinamide Balancing Serum", shop_filtered.data)
+        self.assertIn(b"Vitamin C Glow Essence", shop_filtered.data)
         self.assertIn(b"<h2>Oily skin</h2>", shop_filtered.data)
         self.assertEqual(shop_filtered.data.count(b">All skin types</option>"), 1)
 
