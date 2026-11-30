@@ -639,19 +639,36 @@ def create_app():
     @app.route("/shop")
     def shop():
         skin_type = request.args.get("type", "").strip().lower()
+        search_term = request.args.get("q", "").strip()[:100]
+        sort_by = request.args.get("sort", "featured").strip().lower()
+        allowed_skin_types = {"", "all", "oily", "dry", "combination", "normal", "sensitive"}
+        allowed_sorts = {"featured", "name_asc", "price_asc", "price_desc"}
+        if skin_type not in allowed_skin_types or sort_by not in allowed_sorts:
+            abort(404)
+
         query = Product.query
-        if skin_type:
-            allowed_skin_types = {"all", "oily", "dry", "combination", "normal", "sensitive"}
-            if skin_type not in allowed_skin_types:
-                abort(404)
-            if skin_type != "all":
-                query = query.filter(
-                    or_(Product.skin_type == skin_type, Product.skin_type == "all")
-                )
+        if skin_type and skin_type != "all":
+            query = query.filter(
+                or_(Product.skin_type == skin_type, Product.skin_type == "all")
+            )
+        if search_term:
+            query = query.filter(Product.name.ilike(f"%{search_term}%"))
+
+        if sort_by == "name_asc":
+            query = query.order_by(func.lower(Product.name).asc(), Product.id.asc())
+        elif sort_by == "price_asc":
+            query = query.order_by(Product.price.asc(), Product.id.asc())
+        elif sort_by == "price_desc":
+            query = query.order_by(Product.price.desc(), Product.id.asc())
+        else:
+            query = query.order_by(Product.id.asc())
+
         return render_template(
             "shop.html",
-            products=query.order_by(Product.id).all(),
+            products=query.all(),
             skin_type=skin_type,
+            search_term=search_term,
+            sort_by=sort_by,
             skin_types=available_product_skin_types(),
         )
 
@@ -765,22 +782,7 @@ def create_app():
 
     @app.route("/products")
     def products():
-        skin_type = request.args.get("type", "").strip().lower()
-        query = Product.query
-        if skin_type:
-            allowed_skin_types = {"all", "oily", "dry", "combination", "normal", "sensitive"}
-            if skin_type not in allowed_skin_types:
-                abort(404)
-            if skin_type != "all":
-                query = query.filter(
-                    or_(Product.skin_type == skin_type, Product.skin_type == "all")
-                )
-        return render_template(
-            "products.html",
-            products=query.order_by(Product.id).all(),
-            skin_type=skin_type,
-            skin_types=available_product_skin_types(),
-        )
+        return redirect(url_for("shop", **request.args), code=301)
 
     @app.route("/product/<int:product_id>")
     def product_detail(product_id):
