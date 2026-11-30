@@ -128,4 +128,8 @@ Email verification and customer password recovery remain incomplete. Do not trea
 - [x] Document the cleanup command and scheduler requirements.
 - [x] Run checkout tests after pulling the implementation: 12 passed, 0 failed.
 - [x] Run the complete local test suite after pulling the implementation: 54 passed, 1 skipped, 0 failed in 62.52 seconds.
-- [ ] Configure a trusted production scheduler/worker to run the cleanup at least hourly after verifying its database target and environment.
+- [x] Add a GitHub Actions workflow to run `expire-stale-orders` hourly and support manual dispatch.
+- [ ] Add GitHub Actions secrets `NEON_DIRECT_DATABASE_URL` (Neon direct connection string) and `FLASK_SECRET_KEY` (unique random value of at least 32 characters).
+- [ ] Merge the scheduler workflow into the repository's default/production branch after reviewing the release changes; the workflow currently checks out `refactor/postgresql-payment-foundation`.
+- [ ] Run the workflow manually against the intended production Neon database and verify its logs/results before relying on hourly runs.
+- [ ] Configure and deploy the Vercel project from the current application branch; the repository default branch `main` is still an older application snapshot and must not be deployed as production.
