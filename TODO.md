@@ -14,7 +14,8 @@
 - [x] Migrate existing SQLite queries and schema to PostgreSQL-compatible SQLAlchemy models and seeded data.
 - [x] Add Flask-Migrate/Alembic migrations.
 - [x] Test database connectivity and core product/cart/order flows.
-- [x] Establish a regular database export/backup routine.
+- [x] Add a manual `pg_dump` backup script that exports Neon schema and data.
+- [ ] Schedule encrypted offsite backups and verify a restore into a separate disposable database; the script alone is not a completed backup routine.
 - [x] Select Vercel as the Flask hosting platform and configure production environment variables.
 
 ## Payments (Nigeria launch)
@@ -30,7 +31,8 @@
 - [x] Remove request-time schema creation/seeding and add an explicit idempotent product-seed command.
 - [x] Add focused SQLite tests and an opt-in fresh PostgreSQL migration test.
 - [ ] Configure a private, public-access-blocked receipt bucket in each deployment environment.
-- [ ] Apply the checkout-hardening migration to each intended database after reviewing the preflight results.
+- [x] Verify Neon `main` has applied checkout hardening and is at Alembic revision `20261114_product_images` (which descends from `20261113_checkout_hardening`).
+- [ ] Confirm the Vercel production `DATABASE_URL` points to this exact Neon project/branch before treating this as the live application database.
 - [x] Define a 72-hour maximum reservation window for orders awaiting manual payment verification; expire the payment status without deleting the order or receipt.
 - [ ] Revisit OPay merchant API integration after merchant onboarding.
 
@@ -66,7 +68,8 @@
 - [x] Keep newsletter subscriptions clearly unavailable until a real subscription workflow exists.
 - [x] Add product image validation, admin storage lifecycle, catalog rendering, and legacy migration preservation tests.
 - [ ] Configure a separate public product-image bucket/CDN and credentials in each deployment environment before enabling uploads.
-- [ ] Apply migration `20261114_product_images` to intended deployment databases after verifying the target and backup.
+- [x] Verify migration `20261114_product_images` is applied on the Neon project's default `main` branch.
+- [ ] Verify any other database used by Vercel or another deployment separately before release.
 
 ## Second-round security and migration corrections
 - [x] Use the environment-derived `DEBUG` setting instead of hardcoding debug mode in the direct Flask development-server entry point.
@@ -79,7 +82,8 @@
 - [x] Run the complete local suite after the migration corrections: 50 passed, 1 skipped (51 total); the opt-in PostgreSQL migration test was skipped because no disposable PostgreSQL database was configured.
 - [ ] Run the fresh PostgreSQL migration test against a disposable PostgreSQL database; it has not been run unless explicitly configured.
 - [ ] Rehearse the legacy migration procedure on a restorable copy of each real database before applying migrations to that database.
-- [ ] Apply pending migrations to intended deployment databases only after reviewing the data preflight and verifying the direct migration connection.
+- [x] Confirm the Neon default branch's recorded Alembic revision matches the latest migration in the current `main` repository (`20261114_product_images`).
+- [ ] Verify Vercel's production database target and configure a direct, non-pooled migration URL before any future production schema change.
 
 ## Landing page and storefront experience
 - [x] Replace the basic homepage with a premium and clinical editorial-style landing page.
@@ -129,7 +133,22 @@ Email verification and customer password recovery remain incomplete. Do not trea
 - [x] Run checkout tests after pulling the implementation: 12 passed, 0 failed.
 - [x] Run the complete local test suite after pulling the implementation: 54 passed, 1 skipped, 0 failed in 62.52 seconds.
 - [x] Add a GitHub Actions workflow to run `expire-stale-orders` hourly and support manual dispatch.
-- [ ] Add GitHub Actions secrets `DATABASE_URL` (the same PostgreSQL connection URL used by the app) and `FLASK_SECRET_KEY` (unique random value of at least 32 characters).
-- [ ] Merge the scheduler workflow into the repository's default/production branch after reviewing the release changes; the workflow currently checks out `refactor/postgresql-payment-foundation`.
-- [ ] Run the workflow manually against the intended production Neon database and verify its logs/results before relying on hourly runs.
-- [ ] Configure and deploy the Vercel project from the current application branch; the repository default branch `main` is still an older application snapshot and must not be deployed as production.
+- [x] Add GitHub Actions secrets `DATABASE_URL` and `FLASK_SECRET_KEY` (user confirmed).
+- [x] Merge the scheduler workflow into `main`; verify the workflow checks out the default branch.
+- [x] Run the scheduler workflow manually; user confirmed the run completed with a green checkmark.
+- [ ] Verify the first automatic hourly run and confirm the GitHub `DATABASE_URL` secret targets the intended Neon branch.
+- [ ] Verify Vercel's production deployment is tracking the merged `main` branch and uses the intended Neon database and required production environment variables.
+
+
+## Production-readiness audit: Neon database (2026-11-30)
+- [x] Inspect the Neon project and default branch without modifying application data.
+- [x] Confirm the default branch records Alembic revision `20261114_product_images`, the latest migration present in repository `main`.
+- [x] Confirm checkout hardening is included in the applied migration chain and money columns use `NUMERIC(14, 2)`.
+- [x] Confirm the main application tables, foreign keys, unique payment-reference constraint, and core indexes exist.
+- [x] Run read-only integrity checks; no negative product prices, negative stock, negative order totals, or invalid order-item quantities/prices were found.
+- [x] Record the existing data baseline without exposing customer details: 4 products, 4 orders, 4 order items, 1 admin profile, 8 payment audit events, and no customer accounts.
+- [ ] Create and verify a separate recovery point or backup before any production schema/data operation; current Neon project shows only the default branch and six-hour history retention.
+- [ ] Rehearse migrations on a restorable copy of this Neon database and run the opt-in PostgreSQL migration test against a disposable database.
+- [ ] Confirm the Vercel production database URL is this Neon project and branch; the secret value is not visible for independent verification.
+- [ ] Configure a direct Neon connection URL for future Alembic migrations; the application may continue using the pooled URL for normal traffic.
+- [ ] Schedule encrypted offsite backups and test a restore before accepting live customer orders.
