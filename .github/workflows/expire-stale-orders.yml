@@ -35,30 +35,28 @@ jobs:
       - name: Validate production scheduler configuration
         env:
           APP_ENV: production
-          DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
-          DIRECT_DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SECRET_KEY: ${{ secrets.FLASK_SECRET_KEY }}
         run: |
           python - <<'PY'
           import os
-          required = ("DATABASE_URL", "DIRECT_DATABASE_URL", "SECRET_KEY")
+          required = ("DATABASE_URL", "SECRET_KEY")
           missing = [name for name in required if not os.environ.get(name)]
           if missing:
               raise SystemExit(
                   "Missing required GitHub Actions secrets: "
                   + ", ".join(
-                      "NEON_DIRECT_DATABASE_URL" if name in {"DATABASE_URL", "DIRECT_DATABASE_URL"} else "FLASK_SECRET_KEY"
+                      "DATABASE_URL" if name == "DATABASE_URL" else "FLASK_SECRET_KEY"
                       for name in missing
                   )
               )
           if not os.environ["DATABASE_URL"].startswith(("postgresql://", "postgres://", "postgresql+psycopg://")):
-              raise SystemExit("NEON_DIRECT_DATABASE_URL must be a PostgreSQL connection URL.")
+              raise SystemExit("DATABASE_URL must be a PostgreSQL connection URL.")
           PY
 
       - name: Expire eligible reservations
         env:
           APP_ENV: production
-          DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
-          DIRECT_DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SECRET_KEY: ${{ secrets.FLASK_SECRET_KEY }}
         run: flask --app app.app expire-stale-orders
