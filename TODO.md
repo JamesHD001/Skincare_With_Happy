@@ -120,12 +120,12 @@ Email verification and customer password recovery remain incomplete. Do not trea
 - [x] Replace legacy `Query.get_or_404()` calls with Flask-SQLAlchemy's session-backed `db.get_or_404()`.
 - [x] Rerun the complete test suite and confirm deprecation warnings are cleared: 52 passed, 1 skipped, 0 failed; no warnings reported.
 
-
 ## 72-hour payment reservation expiry
 - [x] Add an idempotent `expire-stale-orders` CLI command with a non-mutating `--dry-run` preview.
 - [x] Expire only orders still awaiting verification after 72 hours; retain order and receipt records.
 - [x] Restore reserved inventory once and write a system payment-audit event.
 - [x] Include expired orders in the admin payment-status filter.
 - [x] Document the cleanup command and scheduler requirements.
-- [ ] Run checkout and full test suites after pulling the implementation.
+- [x] Run checkout tests after pulling the implementation: 12 passed, 0 failed.
+- [x] Run the complete local test suite after pulling the implementation: 54 passed, 1 skipped, 0 failed in 62.52 seconds.
 - [ ] Configure a trusted production scheduler/worker to run the cleanup at least hourly after verifying its database target and environment.
