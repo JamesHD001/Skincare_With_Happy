@@ -118,4 +118,4 @@ Email verification and customer password recovery remain incomplete. Do not trea
 ## Maintenance and warning cleanup
 - [x] Replace deprecated `datetime.utcnow()` model defaults with an explicit UTC clock compatible with the existing timestamp-without-time-zone columns.
 - [x] Replace legacy `Query.get_or_404()` calls with Flask-SQLAlchemy's session-backed `db.get_or_404()`.
-- [ ] Rerun the complete test suite and confirm deprecation warnings are cleared.
+- [x] Rerun the complete test suite and confirm deprecation warnings are cleared: 52 passed, 1 skipped, 0 failed; no warnings reported.
